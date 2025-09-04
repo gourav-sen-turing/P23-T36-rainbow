@@ -1,0 +1,69 @@
+# ----------------------------------------------------------------------
+# rainbow, a command line colorizer
+# Copyright (C) 2011-2017 Julien Nicoulaud <julien.nicoulaud@gmail.com>
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+# ----------------------------------------------------------------------
+
+sudo: false
+
+language: python
+
+cache: pip
+
+python:
+  - "2.6"
+  - "2.7"
+  - "3.4"
+  - "2.7"
+  - "3.3"
+  - "3.4"
+  - "3.5"
+  - "3.6"
+  - "3.7-dev"
+  - "pypy"
+  - "pypy3"
+
+install:
+ - pip install -r requirements-dev.txt
+ - pip install tox-travis scrutinizer-ocular codeclimate-test-reporter
+
+script:
+ - tox
+ - '[[ $TRAVIS_PYTHON_VERSION == 2.6 ]] || tox -e lint'
+ - tox -e benchmarks
+
+after_success:
+  - bash <(curl -s https://codecov.io/bash)
+  - ocular --data-file ".coverage" --config-file ".coveragerc"
+  - codeclimate-test-reporter
+
+deploy:
+  provider: pypi
+  distributions: sdist bdist_wheel
+  user: nicoulaj
+  password:
+    secure: "PH03sct2gKSxhfefRCNVYUqHGi5gPxBfMBe4ZIdNXR6WbfoLn/tOv1MkIasptABMHkhuSJ+Rr7o4GfsCXUmSuOPdMx9xsFhWyA/HBAeHRJpg4auDPUNIxGn89YJNVsWipJhL9vxjEXhuI1ySzaPR2KQ7wgYa6rfT9yGn34aQUBA="
+  on:
+    tags: true
+    python: 3.6
+
+notifications:
+  email: false
+  webhooks:
+    urls: https://webhooks.gitter.im/e/3d9dabdef1a3d8b2ae8d
+
+addons:
+  code_climate:
+    repo_token: $CODECLIMATE_REPO_TOKEN
