@@ -31,6 +31,39 @@ class STDINCommand:
         self.input_ = input_
 
     def run(self):
-        sys.stdout.write("BROKEN_STDIN\n")
+        try:
+            # Read from stdin line by line
+            while True:
+                try:
+                    if callable(self.input_):
+                        # For test purposes, use custom input function
+                        line = self.input_()
+                        if line is None:
+                            break
+                        line += '\n'
+                    else:
+                        # Read from sys.stdin
+                        line = sys.stdin.readline()
+                        if not line:  # EOF
+                            break
+
+                    # Transform and output the line
+                    transformed = self.transformer.transform(line)
+                    sys.stdout.write(transformed)
+                    sys.stdout.flush()
+
+                except EOFError:
+                    break
+                except KeyboardInterrupt:
+                    # Handle interruption
+                    sys.stdout.write(ANSI_RESET_ALL)
+                    return 1
+
+        except Exception:
+            # Handle other errors
+            sys.stdout.write(ANSI_RESET_ALL)
+            return 1
+
+        # Write reset code and return success
         sys.stdout.write(ANSI_RESET_ALL)
-        return 99
+        return 0

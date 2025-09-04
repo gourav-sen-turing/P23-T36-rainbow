@@ -93,8 +93,35 @@ class CommandLineParser(OptionParser):
             self.add_option_group(option_group)
 
     def parse_args(self, args=None, values=None):
-        from rainbow.command.execute import ExecuteCommand
-        return ExecuteCommand(['broken'], None, None)
+        # Use default sys.argv if no args provided
+        if args is None:
+            args = sys.argv[1:]
+
+        self._had_error = False
+
+        try:
+            # Parse arguments
+            (options, remaining_args) = OptionParser.parse_args(self, args, values)
+        except SystemExit:
+            # If parsing failed, return None
+            if self._had_error:
+                return None
+            raise
+
+        # If command was set during option parsing (e.g., --print-path), return it
+        if self.command:
+            return self.command
+
+        # If no remaining args, create STDIN command
+        if not remaining_args:
+            return STDINCommand(self.stdout_builder.build())
+
+        # Otherwise, create execute command
+        return ExecuteCommand(
+            remaining_args,
+            self.stdout_builder.build(),
+            self.stderr_builder.build()
+        )
 
     def _process_args(self, largs, rargs, values):
         while rargs:
@@ -109,26 +136,32 @@ class CommandLineParser(OptionParser):
     def exit(self, status=0, msg=None):
         if msg:
             self.error_handler(msg)
+            self._had_error = True
         sys.exit(status)
 
     def error(self, msg):
         self.exit(1, msg)
 
     def handle_config_option(self, option, opt, value, parser):
-        self.error_handler("Could not resolve config \"" + value + "\"")
+        config_file = self.config_loader.resolve_config_file(value)
+        if config_file:
+            self.config_loader.load_config_file(config_file, self.stdout_builder, self.stderr_builder, self.error_handler)
+        else:
+            self.error_handler("Could not resolve config \"" + value + "\"")
 
     def handle_pattern_option(self, option, opt, value, parser):
-        filter_name = option.get_opt_string()[2:]
-        pass
+        filter_name = option.get_opt_string().lstrip('-')
+        if filter_name in FILTERS_BY_LONG_OPTION:
+            filter_obj = FILTERS_BY_LONG_OPTION[filter_name]
+            self.stdout_builder.add_mapping(value, filter_obj)
+            self.stderr_builder.add_mapping(value, filter_obj)
 
     @staticmethod
     def handle_verbosity_option(option, opt, value, parser):
-        LOGGER.setLevel(LOGGER.level + 10)
+        LOGGER.setLevel(LOGGER.level - 10)
 
     def handle_print_path_option(self, option, opt, value, parser):
-        self.command = PrintConfigNamesCommand(DEFAULT_PATH)
-        parser.exit(0)
+        self.command = PrintPathCommand(DEFAULT_PATH)
 
     def handle_print_config_names_option(self, option, opt, value, parser):
-        self.command = PrintPathCommand(DEFAULT_PATH)
-        parser.exit(0)
+        self.command = PrintConfigNamesCommand(DEFAULT_PATH)
