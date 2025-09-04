@@ -21,6 +21,7 @@ import sys
 
 from rainbow.ansi import ANSI_RESET_ALL
 from rainbow.transformer import IdentityTransformer
+from rainbow import ENABLE_STDOUT
 
 
 class STDINCommand:
@@ -31,6 +32,48 @@ class STDINCommand:
         self.input_ = input_
 
     def run(self):
-        sys.stdout.write("BROKEN_STDIN\n")
+        try:
+            # Check if we should use custom input function (for testing)
+            if self.input_ != (raw_input if sys.version_info[0] < 3 else input):  # noqa: F821
+                # Use the custom input function
+                while True:
+                    try:
+                        line = self.input_()
+
+                        # Apply transformation if enabled
+                        if ENABLE_STDOUT and self.transformer:
+                            line = self.transformer.transform(line)
+
+                        # Write to stdout
+                        sys.stdout.write(line + '\n')
+                        sys.stdout.flush()
+                    except EOFError:
+                        break
+            else:
+                # Read lines from stdin
+                for line in sys.stdin:
+                    # Remove trailing newline
+                    line = line.rstrip('\n\r')
+
+                    # Apply transformation if enabled
+                    if ENABLE_STDOUT and self.transformer:
+                        line = self.transformer.transform(line)
+
+                    # Write to stdout
+                    sys.stdout.write(line + '\n')
+                    sys.stdout.flush()
+
+        except KeyboardInterrupt:
+            # User interrupted
+            sys.stdout.write(ANSI_RESET_ALL)
+            return 1
+        except Exception:
+            # Other errors
+            sys.stdout.write(ANSI_RESET_ALL)
+            return 1
+
+        # Always write reset code at the end
         sys.stdout.write(ANSI_RESET_ALL)
-        return 99
+        sys.stdout.flush()
+
+        return 0

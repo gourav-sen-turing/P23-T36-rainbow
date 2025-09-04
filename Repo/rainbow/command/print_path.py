@@ -17,6 +17,7 @@
 # ----------------------------------------------------------------------
 
 import os
+import sys
 
 
 class PrintPathCommand:
@@ -24,5 +25,9 @@ class PrintPathCommand:
         self.paths = paths or []
 
     def run(self):
-        print("BROKEN_PRINT_PATH")
-        return 99
+        # Print each path, filtering out None values
+        for path in self.paths:
+            if path is not None:
+                sys.stdout.write(path + '\n')
+
+        return 0

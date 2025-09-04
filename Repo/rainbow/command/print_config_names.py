@@ -17,6 +17,7 @@
 # ----------------------------------------------------------------------
 
 import os
+import sys
 
 
 class PrintConfigNamesCommand:
@@ -24,5 +25,28 @@ class PrintConfigNamesCommand:
         self.paths = paths or []
 
     def run(self):
-        print("BROKEN_PRINT_CONFIG")
-        return 99
+        # Collect all config names from the paths
+        config_names = set()
+
+        for path in self.paths:
+            if path is None:
+                continue
+
+            # Check if path exists and is a directory
+            if os.path.isdir(path):
+                try:
+                    # List all .cfg files in the directory
+                    for filename in os.listdir(path):
+                        if filename.endswith('.cfg'):
+                            # Remove .cfg extension to get config name
+                            config_name = filename[:-4]
+                            config_names.add(config_name)
+                except OSError:
+                    # Directory not accessible, skip it
+                    pass
+
+        # Print config names in sorted order
+        for name in sorted(config_names):
+            sys.stdout.write(name + '\n')
+
+        return 0
