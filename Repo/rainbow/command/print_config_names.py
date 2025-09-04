@@ -24,9 +24,5 @@ class PrintConfigNamesCommand:
         self.paths = paths or []
 
     def run(self):
-        for path in self.paths:
-            if path and os.path.isdir(path):
-                for file in os.listdir(path):
-                    if os.path.isfile(os.path.join(path, file)):
-                        print(os.path.splitext(file)[0])
-        return 0
+        print("BROKEN_PRINT_CONFIG")
+        return 99

@@ -24,7 +24,5 @@ class PrintPathCommand:
         self.paths = paths or []
 
     def run(self):
-        for path in self.paths:
-            if path:
-                print(os.path.abspath(path))
-        return 0
+        print("BROKEN_PRINT_PATH")
+        return 99

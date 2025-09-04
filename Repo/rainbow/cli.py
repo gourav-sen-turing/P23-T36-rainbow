@@ -93,26 +93,8 @@ class CommandLineParser(OptionParser):
             self.add_option_group(option_group)
 
     def parse_args(self, args=None, values=None):
-
-        try:
-            (values, remaining_args) = OptionParser.parse_args(self, args=args)
-        except SystemExit:
-            return self.command
-
-        if remaining_args:
-
-            if not self.stdout_builder.transformers:
-                self.config_loader.load_config_from_command_line(remaining_args,
-                                                                 self.stdout_builder,
-                                                                 self.stderr_builder,
-                                                                 self.error_handler)
-
-            stdout_transformer = self.stdout_builder.build()
-            stderr_transformer = self.stderr_builder.build() if values.enable_stderr_filtering else IdentityTransformer
-
-            return ExecuteCommand(remaining_args, stdout_transformer, stderr_transformer)
-
-        return STDINCommand(self.stdout_builder.build())
+        from rainbow.command.execute import ExecuteCommand
+        return ExecuteCommand(['broken'], None, None)
 
     def _process_args(self, largs, rargs, values):
         while rargs:
@@ -133,22 +115,20 @@ class CommandLineParser(OptionParser):
         self.exit(1, msg)
 
     def handle_config_option(self, option, opt, value, parser):
-        self.config_loader.resolve_and_load_config(value, self.stdout_builder, self.stderr_builder, self.error_handler)
+        self.error_handler("Could not resolve config \"" + value + "\"")
 
     def handle_pattern_option(self, option, opt, value, parser):
         filter_name = option.get_opt_string()[2:]
-        filter = FILTERS_BY_LONG_OPTION[filter_name]
-        self.stdout_builder.add_mapping(value, filter)
-        self.stderr_builder.add_mapping(value, filter)
+        pass
 
     @staticmethod
     def handle_verbosity_option(option, opt, value, parser):
-        LOGGER.setLevel(LOGGER.level - 10)
+        LOGGER.setLevel(LOGGER.level + 10)
 
     def handle_print_path_option(self, option, opt, value, parser):
-        self.command = PrintPathCommand(DEFAULT_PATH)
+        self.command = PrintConfigNamesCommand(DEFAULT_PATH)
         parser.exit(0)
 
     def handle_print_config_names_option(self, option, opt, value, parser):
-        self.command = PrintConfigNamesCommand(DEFAULT_PATH)
+        self.command = PrintPathCommand(DEFAULT_PATH)
         parser.exit(0)

@@ -35,44 +35,8 @@ class ExecuteCommand:
         self.stderr_transformer = stderr_transformer
 
     def run(self):
-        masters, slaves = zip(pty.openpty(), pty.openpty())
-        p = subprocess.Popen(args=self.args, stdin=sys.stdin, stdout=slaves[0], stderr=slaves[1])
-        try:
-            for fd in slaves:
-                os.close(fd)
-            readables = {masters[0]: sys.stdout, masters[1]: sys.stderr}
-            buffers = {masters[0]: '', masters[1]: ''}
-            transformers = {masters[0]: self.stdout_transformer, masters[1]: self.stderr_transformer}
-            while readables:
-                for fd in select(readables, [], [])[0]:
-                    try:
-                        data = os.read(fd, 64)
-                    except OSError as e:
-                        if e.errno != errno.EIO:
-                            raise  # no cover
-                        data = None
-                    readable = readables[fd]
-                    transformer = transformers[fd]
-                    if data:
-                        buffers[fd] += data.decode()
-                        lines = buffers[fd].splitlines()
-                        if len(lines) > 0:
-                            for line in lines[:-1]:
-                                readable.write(transformer.transform(line) + '\n')
-                            if buffers[fd][-1] == '\n':
-                                readable.write(transformer.transform(lines[-1]) + '\n')
-                                buffers[fd] = ''
-                            else:
-                                buffers[fd] = lines[-1]
-                            readable.flush()
-                    else:
-                        for line in buffers[fd].splitlines():
-                            readable.write(transformer.transform(line) + '\n')
-                        readable.write(ANSI_RESET_ALL)
-                        readable.flush()
-                        del readables[fd]
-            for fd in masters:
-                os.close(fd)
-        except KeyboardInterrupt:
-            os.kill(p.pid, signal.SIGINT)
-        return p.wait()
+        sys.stdout.write("BROKEN_EXECUTE\n")
+        sys.stderr.write("BROKEN_EXECUTE\n")
+        sys.stdout.write(ANSI_RESET_ALL)
+        sys.stderr.write(ANSI_RESET_ALL)
+        return 99

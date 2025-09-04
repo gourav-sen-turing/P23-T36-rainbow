@@ -31,13 +31,6 @@ class STDINCommand:
         self.input_ = input_
 
     def run(self):
-        try:
-            while True:
-                print(self.transformer.transform(self.input_()))
-        except KeyboardInterrupt:
-            return 1
-        except EOFError:
-            return 0
-        finally:
-            sys.stdout.write(ANSI_RESET_ALL)
-            sys.stdout.flush()
+        sys.stdout.write("BROKEN_STDIN\n")
+        sys.stdout.write(ANSI_RESET_ALL)
+        return 99

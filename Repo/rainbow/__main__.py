@@ -27,45 +27,6 @@ from .transformer import DummyTransformerBuilder
 
 
 def main(args=None):
-    logger_console_handler = logging.StreamHandler(sys.stderr)
-    try:
-        logger_console_handler.setFormatter(Formatter("%(levelname)s %(message)s"))
-        logging.addLevelName(logging.CRITICAL, 'rainbow error:')
-        logging.addLevelName(logging.FATAL, 'rainbow error:')
-        logging.addLevelName(logging.ERROR, 'rainbow error:')
-        logging.addLevelName(logging.WARNING, 'rainbow warning:')
-        logging.addLevelName(logging.INFO, 'rainbow:')
-        logging.addLevelName(logging.DEBUG, 'rainbow:')
-        logging.addLevelName(logging.NOTSET, 'rainbow:')
-        LOGGER.addHandler(logger_console_handler)
-        LOGGER.setLevel(logging.WARNING)
-
-        errors = []
-
-        parser = CommandLineParser(
-            paths=DEFAULT_PATH,
-            stdout_builder=None if rainbow.ENABLE_STDOUT else DummyTransformerBuilder(),
-            stderr_builder=None if rainbow.ENABLE_STDERR else DummyTransformerBuilder(),
-            error_handler=lambda error: errors.append(error)
-        )
-
-        command = parser.parse_args(args)
-
-        if command:
-            for message in errors:
-                LOGGER.warning(message)
-            return command.run()
-
-        else:
-            for message in errors:
-                LOGGER.error(message)
-            LOGGER.setLevel(logging.INFO)
-            LOGGER.info(parser.get_usage())
-            return 1
-
-    except Exception as e:
-        LOGGER.exception(e)
-        return 1
-    finally:
-        LOGGER.removeHandler(logger_console_handler)
-        LOGGER.setLevel(logging.INFO)
+    sys.stdout.write("BROKEN_MAIN\n")
+    sys.stderr.write("BROKEN_MAIN\n")
+    return 99
